@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "bq-desc-keeper"
+version = "0.0.1"
+description = "Keep BigQuery column descriptions when a table or view is recreated"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.9"
+authors = [{ name = "gyahury" }]
+keywords = ["bigquery", "gcp", "metadata", "column-description"]
+classifiers = [
+  "Development Status :: 2 - Pre-Alpha",
+  "Programming Language :: Python :: 3",
+  "Topic :: Database",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+bqdesckeeper = "bq_desc_keeper.cli:main"
+
+[project.urls]
+Repository = "https://github.com/gyahury/bq-desc-keeper"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/bq_desc_keeper"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
