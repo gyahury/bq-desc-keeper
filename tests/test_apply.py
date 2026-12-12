@@ -108,6 +108,46 @@ def test_apply_with_nothing_to_change_writes_nothing():
     assert client.updated is None
 
 
+def test_apply_matches_columns_ignoring_case():
+    client = FakeClient(make_table())
+    data = {"columns": {"CUSTOMER_ID": "Customer identifier", "Address.City": "City name"}}
+    result = apply_descriptions("p.d.orders", data, client=client)
+    assert [c[0] for c in result["changes"]] == ["customer_id", "address.city"]
+    assert result["not_found"] == []
+
+
+def test_apply_reports_columns_still_missing():
+    client = FakeClient(make_table())
+    data = {"columns": {"customer_id": "Customer identifier"}}
+    result = apply_descriptions("p.d.orders", data, client=client)
+    assert result["missing"] == ["address", "address.city", "address.zip"]
+
+
+def test_apply_columns_only_leaves_table_description():
+    client = FakeClient(make_table(description="View text"))
+    result = apply_descriptions("p.d.orders", SAVED, columns_only=True, client=client)
+    assert all(c[0] != TABLE for c in result["changes"])
+    table, fields = client.updated
+    assert fields == ["schema"]
+    assert table.description == "View text"
+
+
+def test_apply_strict_changes_nothing_when_a_column_is_not_found():
+    client = FakeClient(make_table())
+    result = apply_descriptions("p.d.orders", SAVED, strict=True, client=client)
+    assert result["blocked"] is True
+    assert result["not_found"] == ["gone"]
+    assert client.updated is None
+
+
+def test_apply_strict_writes_when_everything_matches():
+    client = FakeClient(make_table())
+    data = {"columns": {"customer_id": "Customer identifier"}}
+    result = apply_descriptions("p.d.orders", data, strict=True, client=client)
+    assert result["blocked"] is False
+    assert client.updated is not None
+
+
 def test_read_descriptions_rejects_other_files(tmp_path):
     path = tmp_path / "bad.yaml"
     path.write_text("- just\n- a list\n", encoding="utf-8")
@@ -119,8 +159,8 @@ def test_apply_command(tmp_path, monkeypatch, capsys):
     client = FakeClient(make_table())
     monkeypatch.setattr(
         "bq_desc_keeper.bigquery.apply_descriptions",
-        lambda target, data, dry_run=False: apply_descriptions(
-            target, data, dry_run=dry_run, client=client
+        lambda target, data, **options: apply_descriptions(
+            target, data, client=client, **options
         ),
     )
     path = tmp_path / "orders.yaml"
@@ -134,8 +174,26 @@ def test_apply_command(tmp_path, monkeypatch, capsys):
     assert client.updated is None
 
     assert cli.main(["apply", "p.d.orders", "-f", str(path)]) == 0
-    assert "Updated 4 description(s)." in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert out.startswith("Account: tester@example.com (user)\n")
+    assert "Updated 4 description(s)." in out
+    assert "2 column(s) still have no description: address, address.zip" in out
     assert client.updated is not None
+
+
+def test_apply_command_strict_fails(tmp_path, monkeypatch, capsys):
+    client = FakeClient(make_table())
+    monkeypatch.setattr(
+        "bq_desc_keeper.bigquery.apply_descriptions",
+        lambda target, data, **options: apply_descriptions(
+            target, data, client=client, **options
+        ),
+    )
+    path = tmp_path / "orders.yaml"
+    path.write_text(yaml.safe_dump(SAVED, sort_keys=False), encoding="utf-8")
+    assert cli.main(["apply", "p.d.orders", "-f", str(path), "--strict"]) == 1
+    assert "Strict mode: 1 column(s) in the file are not in the table." in capsys.readouterr().out
+    assert client.updated is None
 
 
 def test_apply_command_missing_file(tmp_path, capsys):

@@ -2,7 +2,7 @@
 
 Keep BigQuery column descriptions when a table or view is recreated.
 
-> **Work in progress.** `save` and `apply` work. See the roadmap below.
+> **Alpha.** The commands work, but names and behavior may still change before 1.0.
 
 ## Motivation
 
@@ -14,12 +14,37 @@ Column descriptions in BigQuery are easy to lose:
 
 The idea is a small tool that saves the descriptions to a file and puts them back afterwards.
 
+## Why not just `bq`?
+
+You can save and restore descriptions with the `bq` command alone:
+
+```bash
+bq show --schema --format=prettyjson my_dataset.my_table > schema.json
+bq update my_dataset.my_table schema.json
+```
+
+That works well when nothing else has changed. The schema file replaces the whole schema,
+though, which makes it awkward for this particular job:
+
+| | `bq show --schema` / `bq update` | bq-desc-keeper |
+|---|---|---|
+| A column was added, removed or changed type | The update is rejected until the file matches the schema again | Matching columns are updated, the rest are reported and skipped |
+| A column is in the file without a description | Its description is cleared | Skipped; an empty value never clears a description |
+| An extra column is in the file (tables) | The column is added to the table | Reported and skipped; the schema is never changed |
+| Table or view description | Not part of the schema file | Saved and restored (or left alone with `--columns-only`) |
+| Preview | None | `--dry-run` |
+| Base table to view | Only if both have exactly the same columns | Columns are matched by name |
+| File format | Full schema as JSON | Column names and descriptions as YAML |
+
+bq-desc-keeper only ever touches descriptions. It uses the same BigQuery API as `bq`.
+
 ## Roadmap
 
 - [x] Project skeleton and CLI entry point
 - [x] `save`: write the column descriptions of a table or view to a file
 - [x] `apply`: put saved descriptions back, matching columns by name
-- [ ] `check`: list columns that have no description
+- [x] `check`: list columns that have no description
+- [x] `whoami`: show which account and credentials are used
 - [ ] Tests on CI
 - [x] First release on PyPI
 
@@ -77,11 +102,37 @@ $ bqdesckeeper apply my_project.my_dataset.v_orders
 Updated 3 description(s).
 ```
 
-- Columns are matched by name. Nested fields use dotted paths.
+- Columns are matched by name, ignoring case. Nested fields use dotted paths.
 - An empty description in the file is skipped, so applying a file never clears a description.
 - A column in the file that is not in the table is reported and skipped.
 - Use `-f` to apply another file, for example the file saved from a base table to a view
-  that selects the same columns.
+  that selects the same columns. Add `--columns-only` to leave the view's own description alone.
+- `--strict` changes nothing and exits with an error if a column in the file is not in the table.
+- The account in use is printed first, and columns that still have no description are listed at the end.
+
+### check
+
+List the columns that have no description, for one table or for every table in a dataset.
+The exit code is 1 when something is missing, so it can be used in CI.
+
+```bash
+$ bqdesckeeper check my_project.my_dataset
+my_project.my_dataset.orders
+  amount
+  address.zip
+2 column(s) without a description in 1 of 2 table(s).
+```
+
+### whoami
+
+Show which account the tool is going to use and where the credentials come from.
+
+```bash
+$ bqdesckeeper whoami
+Account:      someone@example.com (user)
+Credentials:  /home/someone/.config/gcloud/application_default_credentials.json
+Project:      my_project
+```
 
 ### Authentication
 
