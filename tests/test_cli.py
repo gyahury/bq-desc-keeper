@@ -3,6 +3,8 @@ import pytest
 from bq_desc_keeper import __version__
 from bq_desc_keeper.cli import COMMANDS, build_parser, main
 
+NOT_IMPLEMENTED = sorted(set(COMMANDS) - {"save"})
+
 
 def test_no_command_prints_help(capsys):
     assert main([]) == 0
@@ -23,7 +25,7 @@ def test_commands_parse_target(command):
     assert args.target == "my_project.my_dataset.my_table"
 
 
-@pytest.mark.parametrize("command", sorted(COMMANDS))
+@pytest.mark.parametrize("command", NOT_IMPLEMENTED)
 def test_commands_are_not_implemented_yet(command, capsys):
     assert main([command, "my_project.my_dataset.my_table"]) == 1
     assert "not implemented yet" in capsys.readouterr().err
