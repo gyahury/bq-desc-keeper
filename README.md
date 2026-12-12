@@ -21,9 +21,17 @@ The idea is a small tool that saves the descriptions to a file and puts them bac
 - [x] `apply`: put saved descriptions back, matching columns by name
 - [ ] `check`: list columns that have no description
 - [ ] Tests on CI
-- [ ] First release on PyPI
+- [x] First release on PyPI
 
 The command names and behavior may change while this is being built.
+
+## Installation
+
+```bash
+pip install bq-desc-keeper
+```
+
+Requires Python 3.9 or later.
 
 ## Usage
 
