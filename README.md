@@ -113,14 +113,19 @@ Updated 3 description(s).
 ### check
 
 List the columns that have no description, for one table or for every table in a dataset.
+A table or view that has no description of its own is reported too.
 The exit code is 1 when something is missing, so it can be used in CI.
 
 ```bash
 $ bqdesckeeper check my_project.my_dataset
-my_project.my_dataset.orders
-  amount
-  address.zip
-2 column(s) without a description in 1 of 2 table(s).
+Columns without a description:
+
+my_project.my_dataset.orders (2 of 8 columns)
+  - amount
+  - address.zip
+  - (table description is missing)
+
+2 column(s) without a description in 1 of 2 table(s). 1 table description(s) missing.
 ```
 
 ### whoami
