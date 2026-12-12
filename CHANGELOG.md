@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 - 2026-12-12
 
 ### Added
 - `check`: list columns that have no description in a table or a whole dataset.
