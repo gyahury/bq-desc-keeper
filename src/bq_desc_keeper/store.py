@@ -1,4 +1,4 @@
-"""Write descriptions to a file."""
+"""Write and read description files."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -19,3 +19,11 @@ def write_descriptions(data: dict[str, Any], path: Path | None = None) -> Path:
     with path.open("w", encoding="utf-8") as f:
         yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False, width=1000)
     return path
+
+
+def read_descriptions(path: Path) -> dict[str, Any]:
+    with Path(path).open(encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    if not isinstance(data, dict) or not isinstance(data.get("columns"), dict):
+        raise ValueError(f"{path}: expected a mapping with a 'columns' section")
+    return data

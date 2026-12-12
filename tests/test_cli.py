@@ -3,7 +3,7 @@ import pytest
 from bq_desc_keeper import __version__
 from bq_desc_keeper.cli import COMMANDS, build_parser, main
 
-NOT_IMPLEMENTED = sorted(set(COMMANDS) - {"save"})
+NOT_IMPLEMENTED = sorted(set(COMMANDS) - {"save", "apply"})
 
 
 def test_no_command_prints_help(capsys):

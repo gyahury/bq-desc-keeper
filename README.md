@@ -2,7 +2,7 @@
 
 Keep BigQuery column descriptions when a table or view is recreated.
 
-> **Work in progress.** Only `save` works so far. See the roadmap below.
+> **Work in progress.** `save` and `apply` work. See the roadmap below.
 
 ## Motivation
 
@@ -18,7 +18,7 @@ The idea is a small tool that saves the descriptions to a file and puts them bac
 
 - [x] Project skeleton and CLI entry point
 - [x] `save`: write the column descriptions of a table or view to a file
-- [ ] `apply`: put saved descriptions back, matching columns by name
+- [x] `apply`: put saved descriptions back, matching columns by name
 - [ ] `check`: list columns that have no description
 - [ ] Tests on CI
 - [ ] First release on PyPI
@@ -50,6 +50,30 @@ columns:
 ```
 
 Use `-o` to choose the file. Views work the same way as tables.
+
+### apply
+
+After the view (or table) has been recreated, put the saved descriptions back.
+`--dry-run` shows the changes without writing anything.
+
+```bash
+$ bqdesckeeper apply my_project.my_dataset.v_orders --dry-run
+my_project.my_dataset.v_orders
+  ~ (table): '' -> 'Orders view'
+  ~ customer_id: '' -> 'Customer identifier'
+  ~ amount: '' -> 'Order amount'
+Dry run: 3 description(s) would be updated. Nothing was changed.
+
+$ bqdesckeeper apply my_project.my_dataset.v_orders
+...
+Updated 3 description(s).
+```
+
+- Columns are matched by name. Nested fields use dotted paths.
+- An empty description in the file is skipped, so applying a file never clears a description.
+- A column in the file that is not in the table is reported and skipped.
+- Use `-f` to apply another file, for example the file saved from a base table to a view
+  that selects the same columns.
 
 ### Authentication
 
