@@ -156,19 +156,31 @@ def run_check(args: argparse.Namespace) -> int:
         result = find_missing(args.target)
     except Exception as e:
         return report_error("check", e)
-    total = 0
-    for table_id, columns in result["missing"].items():
-        print(table_id)
-        for column in columns:
-            print(f"  {column}")
-        total += len(columns)
-    if total == 0:
+    missing = result["missing"]
+    if not missing:
         print(f"Checked {result['tables']} table(s). Every column has a description.")
         return 0
-    print(
-        f"{total} column(s) without a description in {len(result['missing'])}"
+
+    print("Columns without a description:")
+    for table_id, entry in missing.items():
+        print()
+        print(f"{table_id} ({len(entry['columns'])} of {entry['total']} columns)")
+        for column in entry["columns"]:
+            print(f"  - {column}")
+        if entry["table_description"]:
+            print("  - (table description is missing)")
+    print()
+
+    total = sum(len(entry["columns"]) for entry in missing.values())
+    with_columns = sum(1 for entry in missing.values() if entry["columns"])
+    summary = (
+        f"{total} column(s) without a description in {with_columns}"
         f" of {result['tables']} table(s)."
     )
+    no_table_description = sum(1 for entry in missing.values() if entry["table_description"])
+    if no_table_description:
+        summary += f" {no_table_description} table description(s) missing."
+    print(summary)
     return 1
 
 

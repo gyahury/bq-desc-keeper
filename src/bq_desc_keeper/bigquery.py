@@ -169,9 +169,15 @@ def apply_descriptions(
 
 
 def find_missing(target: str, client: Any = None) -> dict[str, Any]:
-    """List columns without a description in a table, or in every table of a dataset.
+    """List what has no description in a table, or in every table of a dataset.
 
-    Returns ``{"tables": number of tables checked, "missing": {table id: [paths]}}``.
+    Returns ``{"tables": number of tables checked, "missing": {table id: entry}}``
+    where each entry is a dict with:
+
+    - ``columns``: paths of the columns without a description
+    - ``total``: number of columns in the table
+    - ``table_description``: true when the table itself has no description
+
     Tables with nothing missing are left out of ``missing``.
     """
     project, dataset, table = parse_target(target)
@@ -183,10 +189,16 @@ def find_missing(target: str, client: Any = None) -> dict[str, Any]:
             f"{project}.{dataset}.{item.table_id}"
             for item in client.list_tables(f"{project}.{dataset}")
         )
-    missing: dict[str, list[str]] = {}
+    missing: dict[str, dict[str, Any]] = {}
     for table_id in table_ids:
         tbl = client.get_table(table_id)
-        paths = [path for path, desc in flatten_fields(tbl.schema).items() if not desc]
-        if paths:
-            missing[table_id] = paths
+        columns = flatten_fields(tbl.schema)
+        paths = [path for path, desc in columns.items() if not desc]
+        no_table_description = not tbl.description
+        if paths or no_table_description:
+            missing[table_id] = {
+                "columns": paths,
+                "total": len(columns),
+                "table_description": no_table_description,
+            }
     return {"tables": len(table_ids), "missing": missing}
